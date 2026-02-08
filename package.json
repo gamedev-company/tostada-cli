@@ -1,0 +1,26 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsdown && printf '#!/usr/bin/env node\n' | cat - packages/tostada/dist/bin.js > packages/tostada/dist/bin.tmp && mv packages/tostada/dist/bin.tmp packages/tostada/dist/bin.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/tar-fs": "^2.0.4",
+    "tsdown": "^0.12.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.10.1",
+    "commander": "^13.1.0",
+    "tar-fs": "^3.1.1",
+    "tinyexec": "^0.3.2"
+  }
+}

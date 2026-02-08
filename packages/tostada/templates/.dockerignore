@@ -1,0 +1,30 @@
+# Git
+.git/
+.gitignore
+
+# Server build artifacts
+server/_build/
+server/deps/
+server/cover/
+server/doc/
+server/.env
+
+# Client build artifacts
+client/node_modules/
+client/.svelte-kit/
+client/build/
+
+# Large assets
+obj/
+logs/
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore

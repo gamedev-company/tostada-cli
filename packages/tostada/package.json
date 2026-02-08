@@ -1,0 +1,21 @@
+{
+  "name": "tostada-cli",
+  "version": "0.1.1",
+  "type": "module",
+  "bin": {
+    "tostada": "dist/bin.js"
+  },
+  "exports": {
+    ".": "./lib/index.ts"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "dependencies": {
+    "@clack/prompts": "^0.10.0",
+    "commander": "^13.1.0",
+    "tar-fs": "^3.0.8",
+    "tinyexec": "^0.3.2"
+  }
+}
