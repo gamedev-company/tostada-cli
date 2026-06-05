@@ -1,35 +1,50 @@
 /** `tostada create` command — interactive project scaffolding. */
 
 import * as p from '@clack/prompts';
-import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { x } from 'tinyexec';
 
 import { deriveNames } from '../core/names.ts';
 import { renameFiles, replaceText } from '../core/codemod.ts';
-import { fetchTemplate } from '../core/template.ts';
+import { exec, resolveCwd } from '../core/exec.ts';
+import {
+  addonTemplateDir,
+  applyClientOverlay,
+  copyClientTemplate,
+  fetchTemplate,
+  stripBundledClient,
+} from '../core/template.ts';
 import { addonRegistry } from '../addons/index.ts';
 import { applyAddons, resolveDependencies } from '../addons/_engine/add.ts';
+import { npmAdd } from '../addons/_engine/operations.ts';
 import type { TemplateVars } from '../addons/_engine/operations.ts';
+import {
+  defaultVariant,
+  filterAddons,
+  findVariant,
+  variantRegistry,
+} from '../variants/index.ts';
+import type { Variant } from '../variants/index.ts';
 
 export interface CreateOptions {
   host?: string;
+  variant?: string;
   addons?: string;
   install: boolean;  // commander: --no-install sets this to false
   verify: boolean;   // commander: --no-verify sets this to false
 }
 
 /**
- * Parse a comma-separated addon modifier string.
+ * Parse a comma-separated addon modifier string against a variant's defaults.
  *
- *   "-threlte,docker"  → start from defaults, remove threlte, add docker
- *   "+docker"          → add docker to defaults
+ *   "-threlte,docker"  → start from variant defaults, remove threlte, add docker
+ *   "+docker"          → add docker to variant defaults
+ *
+ * Tokens referencing addons outside the variant's allowed set are silently
+ * dropped — variants advertise which addons they support.
  */
-function parseAddonsMod(str: string): Set<string> {
-  const defaults = new Set(
-    addonRegistry.filter((a) => a.default).map((a) => a.id),
-  );
-  const enabled = new Set(defaults);
+function parseAddonsMod(str: string, variant: Variant): Set<string> {
+  const enabled = new Set(variant.default_addons);
   for (let token of str.split(',')) {
     token = token.trim();
     if (!token) continue;
@@ -37,12 +52,8 @@ function parseAddonsMod(str: string): Set<string> {
     else if (token.startsWith('+')) enabled.add(token.slice(1));
     else enabled.add(token);
   }
-  return enabled;
-}
-
-function templateDir(): string {
-  // In the bundle, bin.js sits in dist/ — templates is at ../templates relative to dist/
-  return new URL('../templates', import.meta.url).pathname;
+  const allowed = new Set(variant.allowed_addons);
+  return new Set([...enabled].filter((id) => allowed.has(id)));
 }
 
 export async function create(projectName: string | undefined, opts: CreateOptions): Promise<void> {
@@ -83,31 +94,74 @@ export async function create(projectName: string | undefined, opts: CreateOption
     host = result || undefined;
   }
 
-  let enabledAddons: Set<string>;
-  if (opts.addons) {
-    enabledAddons = parseAddonsMod(opts.addons);
+  // ── Variant selection ──────────────────────────────────────────────
+  let variant: Variant;
+  if (opts.variant) {
+    const found = findVariant(opts.variant);
+    if (!found) {
+      p.cancel(
+        `Unknown variant: ${opts.variant}. Available: ${variantRegistry.map((v) => v.id).join(', ')}`,
+      );
+      process.exit(1);
+    }
+    variant = found;
   } else if (projectName) {
-    // Non-interactive with no --addons flag: use defaults
-    enabledAddons = new Set(addonRegistry.filter((a) => a.default).map((a) => a.id));
+    // Non-interactive: fall back to default variant for back-compat
+    variant = defaultVariant();
   } else {
-    // Interactive addon selection
-    const result = await p.multiselect({
-      message: 'Select addons:',
-      options: addonRegistry.map((a) => ({
-        value: a.id,
-        label: a.name,
-        hint: a.description,
+    const result = await p.select({
+      message: 'Select client variant:',
+      options: variantRegistry.map((v) => ({
+        value: v.id,
+        label: v.name,
+        hint: v.description,
       })),
-      initialValues: addonRegistry.filter((a) => a.default).map((a) => a.id),
+      initialValue: defaultVariant().id,
     });
     if (p.isCancel(result)) {
       p.cancel('Aborted.');
       process.exit(0);
     }
-    enabledAddons = new Set(result);
+    const found = findVariant(result as string);
+    if (!found) {
+      p.cancel(`Unknown variant: ${result}`);
+      process.exit(1);
+    }
+    variant = found;
   }
 
-  enabledAddons = resolveDependencies(addonRegistry, enabledAddons);
+  const variantAddons = filterAddons(addonRegistry, variant);
+
+  let enabledAddons: Set<string>;
+  if (opts.addons) {
+    enabledAddons = parseAddonsMod(opts.addons, variant);
+  } else if (projectName) {
+    // Non-interactive with no --addons flag: use variant defaults
+    enabledAddons = new Set(variant.default_addons);
+  } else if (variantAddons.length === 0) {
+    enabledAddons = new Set();
+  } else {
+    // Interactive addon selection — only addons allowed by the variant
+    const result = await p.multiselect({
+      message: 'Select addons:',
+      options: variantAddons.map((a) => ({
+        value: a.id,
+        label: a.name,
+        hint: a.description,
+      })),
+      initialValues: variant.default_addons.filter((id) =>
+        variantAddons.some((a) => a.id === id),
+      ),
+      required: false,
+    });
+    if (p.isCancel(result)) {
+      p.cancel('Aborted.');
+      process.exit(0);
+    }
+    enabledAddons = new Set(result as string[]);
+  }
+
+  enabledAddons = resolveDependencies(variantAddons, enabledAddons);
 
   // ── Confirmation ───────────────────────────────────────────────────
   if (!projectName) {
@@ -117,6 +171,7 @@ export async function create(projectName: string | undefined, opts: CreateOption
         `Module:   ${names.module}`,
         `Display:  ${names.human}`,
         `Host:     ${host || '(default: example.com)'}`,
+        `Variant:  ${variant.name}`,
         `Addons:   ${[...enabledAddons].sort().join(', ') || '(none)'}`,
         '',
         'Proceed?',
@@ -130,7 +185,7 @@ export async function create(projectName: string | undefined, opts: CreateOption
 
   const dest = resolve(names.snake);
 
-  // ── Phase 2: Download template ─────────────────────────────────────
+  // ── Phase 2: Download template (server + shared scaffolding) ───────
   const s = p.spinner();
   s.start('Downloading boilerplate...');
   try {
@@ -140,6 +195,54 @@ export async function create(projectName: string | undefined, opts: CreateOption
     s.stop('Download failed.');
     p.log.error((err as Error).message);
     process.exit(1);
+  }
+
+  // Older tostada refs still ship client/ — strip it so variant overlay wins.
+  stripBundledClient(dest);
+
+  // ── Phase 2b: Scaffold the client ──────────────────────────────────
+  // Copy + overlay steps run under a spinner; external scaffolders (sv create,
+  // shadcn init) drive stdio interactively, so we hand the terminal over.
+  if (variant.template_dir) {
+    s.start(`Copying ${variant.name} template...`);
+    try {
+      copyClientTemplate(variant.template_dir, dest);
+      s.stop('Client template copied.');
+    } catch (err) {
+      s.stop('Client template copy failed.');
+      p.log.error((err as Error).message);
+      process.exit(1);
+    }
+  }
+
+  if (variant.scaffold?.commands?.length) {
+    for (const cmd of variant.scaffold.commands) {
+      p.log.step(`Running: ${cmd.cmd} ${cmd.args.join(' ')}`);
+      try {
+        await exec(cmd.cmd, cmd.args, { cwd: resolveCwd(dest, cmd.cwd) });
+      } catch (err) {
+        p.log.error((err as Error).message);
+        process.exit(1);
+      }
+    }
+  }
+
+  if (variant.scaffold?.post_overlay_dir) {
+    s.start('Applying Phoenix wiring overlay...');
+    try {
+      applyClientOverlay(variant.scaffold.post_overlay_dir, dest);
+      s.stop('Overlay applied.');
+    } catch (err) {
+      s.stop('Overlay failed.');
+      p.log.error((err as Error).message);
+      process.exit(1);
+    }
+  }
+
+  if (variant.scaffold?.post_overlay_deps) {
+    const { dependencies, devDependencies } = variant.scaffold.post_overlay_deps;
+    if (dependencies) npmAdd(dest, dependencies, 'dependencies');
+    if (devDependencies) npmAdd(dest, devDependencies, 'devDependencies');
   }
 
   // ── Phase 3: Codemod ───────────────────────────────────────────────
@@ -156,7 +259,7 @@ export async function create(projectName: string | undefined, opts: CreateOption
     APP_HUMAN: names.human,
     APP_HOST: host || 'example.com',
   };
-  applyAddons(addonRegistry, enabledAddons, dest, templateDir(), vars);
+  applyAddons(variantAddons, enabledAddons, dest, addonTemplateDir(), vars);
   s.stop('Addons applied.');
 
   // ── Phase 5: Install dependencies ──────────────────────────────────
@@ -182,14 +285,15 @@ export async function create(projectName: string | undefined, opts: CreateOption
       s.stop('Elixir compilation had warnings (non-fatal).');
     }
 
-    s.start('Running SvelteKit check...');
-    try {
-      await x('npm', ['run', 'check'], {
-        nodeOptions: { cwd: `${dest}/client` },
-      });
-      s.stop('SvelteKit check OK.');
-    } catch {
-      s.stop('SvelteKit check had issues (non-fatal).');
+    if (variant.check_command !== null) {
+      const cmd = variant.check_command ?? { cmd: 'npm', args: ['run', 'check'] };
+      s.start(`Running client check (${cmd.cmd} ${cmd.args.join(' ')})...`);
+      try {
+        await x(cmd.cmd, cmd.args, { nodeOptions: { cwd: `${dest}/client` } });
+        s.stop('Client check OK.');
+      } catch {
+        s.stop('Client check had issues (non-fatal).');
+      }
     }
   }
 

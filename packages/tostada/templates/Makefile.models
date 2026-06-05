@@ -1,0 +1,13 @@
+
+# =============================================================================
+# Models (Threlte pipeline)
+# =============================================================================
+# Appended by the tostada CLI when the threlte addon is enabled.
+
+.PHONY: models.build models.clean
+
+models.build: ## Build GLTF/GLB models into client static assets
+	./scripts/build-models.sh
+
+models.clean: ## Remove generated model outputs
+	rm -rf client/src/lib/models/generated client/src/lib/models/generated-registry.ts client/static/models

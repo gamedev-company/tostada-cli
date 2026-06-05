@@ -4,7 +4,12 @@
   "scripts": {
     "build": "tsdown && printf '#!/usr/bin/env node\n' | cat - packages/tostada/dist/bin.js > packages/tostada/dist/bin.tmp && mv packages/tostada/dist/bin.tmp packages/tostada/dist/bin.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "validate:e2e": "bash scripts/validate-variant.sh",
+    "validate:e2e:sveltekit": "bash scripts/validate-variant.sh sveltekit",
+    "validate:e2e:sveltekit-threlte": "bash scripts/validate-variant.sh sveltekit-threlte",
+    "validate:e2e:sveltekit-sv": "bash scripts/validate-variant.sh sveltekit-sv",
+    "validate:e2e:all": "bash scripts/validate-all-variants.sh"
   },
   "devDependencies": {
     "@types/tar-fs": "^2.0.4",

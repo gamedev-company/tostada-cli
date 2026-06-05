@@ -6,7 +6,9 @@ export default defineAddon({
   description: 'GLTF/GLB → Svelte component pipeline',
   default: true,
   depends_on: ['threlte'],
-  when_enabled: {},
+  when_enabled: {
+    makefile_append: ['Makefile.models'],
+  },
   when_disabled: {
     file_delete: ['scripts/build-models.sh'],
     makefile_remove_targets: ['models.build', 'models.clean'],

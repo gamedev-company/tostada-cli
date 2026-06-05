@@ -15,6 +15,10 @@ program
   .command('create')
   .argument('[project-name]', 'project name (e.g. SpaceInvaders)')
   .option('--host <hostname>', 'deployment hostname')
+  .option(
+    '--variant <id>',
+    'client variant (sveltekit, sveltekit-sv, sveltekit-threlte, react-shadcn)',
+  )
   .option('--addons <modifiers>', 'addon modifiers (e.g. "-threlte,docker")')
   .option('--no-install', 'skip dependency installation')
   .option('--no-verify', 'skip compilation verification')

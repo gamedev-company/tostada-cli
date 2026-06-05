@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" fill="none" role="img" aria-label="Tostada">
+	<ellipse cx="100" cy="120" rx="75" ry="95" fill="#f5f0e8"/>
+	<circle cx="70" cy="100" r="22" fill="#1a1a1a"/>
+	<circle cx="70" cy="100" r="18" fill="#00d4aa"/>
+	<circle cx="70" cy="100" r="12" fill="#e91e8c"/>
+	<circle cx="70" cy="100" r="6" fill="#f5a623"/>
+	<circle cx="130" cy="100" r="22" fill="#1a1a1a"/>
+	<circle cx="130" cy="100" r="18" fill="#e91e8c"/>
+	<circle cx="130" cy="100" r="12" fill="#00d4aa"/>
+	<circle cx="130" cy="100" r="6" fill="#f5a623"/>
+	<g transform="translate(100, 50)">
+		<circle cx="0" cy="0" r="8" fill="#f5a623"/>
+		<circle cx="0" cy="-10" r="5" fill="#e91e8c"/>
+		<circle cx="8.7" cy="-5" r="5" fill="#00d4aa"/>
+		<circle cx="8.7" cy="5" r="5" fill="#e91e8c"/>
+		<circle cx="0" cy="10" r="5" fill="#00d4aa"/>
+		<circle cx="-8.7" cy="5" r="5" fill="#e91e8c"/>
+		<circle cx="-8.7" cy="-5" r="5" fill="#00d4aa"/>
+		<circle cx="0" cy="0" r="3" fill="#ff6b35"/>
+	</g>
+	<path d="M 40 90 Q 30 100 40 110" stroke="#f5a623" stroke-width="3" fill="none" stroke-linecap="round"/>
+	<path d="M 160 90 Q 170 100 160 110" stroke="#00d4aa" stroke-width="3" fill="none" stroke-linecap="round"/>
+	<circle cx="50" cy="130" r="3" fill="#e91e8c"/>
+	<circle cx="50" cy="145" r="3" fill="#00d4aa"/>
+	<circle cx="50" cy="160" r="3" fill="#f5a623"/>
+	<circle cx="150" cy="130" r="3" fill="#00d4aa"/>
+	<circle cx="150" cy="145" r="3" fill="#e91e8c"/>
+	<circle cx="150" cy="160" r="3" fill="#f5a623"/>
+	<path d="M 100 130 Q 95 125 90 125 Q 85 125 85 130 Q 85 135 90 138 L 100 145 L 110 138 Q 115 135 115 130 Q 115 125 110 125 Q 105 125 100 130 Z" fill="#1a1a1a"/>
+	<rect x="85" y="180" width="8" height="15" fill="#1a1a1a" rx="1"/>
+	<rect x="96" y="180" width="8" height="15" fill="#1a1a1a" rx="1"/>
+	<rect x="107" y="180" width="8" height="15" fill="#1a1a1a" rx="1"/>
+	<rect x="93" y="182" width="3" height="2" fill="#00d4aa"/>
+	<rect x="104" y="182" width="3" height="2" fill="#e91e8c"/>
+	<circle cx="85" cy="210" r="4" fill="#f5a623"/>
+	<circle cx="100" cy="215" r="4" fill="#e91e8c"/>
+	<circle cx="115" cy="210" r="4" fill="#00d4aa"/>
+	<circle cx="45" cy="70" r="2.5" fill="#ff6b35"/>
+	<circle cx="155" cy="70" r="2.5" fill="#ff6b35"/>
+	<circle cx="35" cy="120" r="2.5" fill="#00d4aa"/>
+	<circle cx="165" cy="120" r="2.5" fill="#e91e8c"/>
+</svg>

@@ -6,6 +6,7 @@ import {
   fileCopy,
   fileDelete,
   fileReplace,
+  makefileAppend,
   makefileRemoveTargets,
   npmAdd,
   npmRemove,
@@ -68,6 +69,9 @@ export function applyAddons(
     }
     if (actions.file_delete) {
       fileDelete(root, actions.file_delete);
+    }
+    if (actions.makefile_append) {
+      makefileAppend(root, templateDir, actions.makefile_append, vars);
     }
     if (actions.makefile_remove_targets) {
       makefileRemoveTargets(root, actions.makefile_remove_targets);

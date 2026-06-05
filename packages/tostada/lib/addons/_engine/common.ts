@@ -18,6 +18,8 @@ export interface AddonActions {
   file_copy?: FileCopyEntry[];
   file_replace?: FileReplaceEntry[];
   file_delete?: string[];
+  /** Template file paths (relative to templateDir) to append to the project's Makefile. */
+  makefile_append?: string[];
   makefile_remove_targets?: string[];
   commands?: string[];
 }

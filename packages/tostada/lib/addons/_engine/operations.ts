@@ -1,6 +1,7 @@
 /** Addon operations — ported from scripts/setup/index.mjs. */
 
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -92,6 +93,24 @@ export function fileDelete(root: string, paths: string[]): void {
     if (existsSync(target)) {
       rmSync(target, { recursive: true });
     }
+  }
+}
+
+/** Append the contents of one or more template files to the project's Makefile. */
+export function makefileAppend(
+  root: string,
+  templateDir: string,
+  sources: string[],
+  vars: TemplateVars,
+): void {
+  const makefile = join(root, 'Makefile');
+  if (!existsSync(makefile)) return;
+  for (const source of sources) {
+    const src = join(templateDir, source);
+    if (!existsSync(src)) continue;
+    let content = readFileSync(src, 'utf8');
+    content = substituteVars(content, vars);
+    appendFileSync(makefile, content);
   }
 }
 
