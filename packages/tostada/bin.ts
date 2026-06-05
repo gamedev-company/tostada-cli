@@ -9,7 +9,7 @@ const program = new Command();
 program
   .name('tostada')
   .description('Scaffold Phoenix + SvelteKit projects from the tostada boilerplate')
-  .version('0.1.0');
+  .version('1.0.0');
 
 program
   .command('create')
